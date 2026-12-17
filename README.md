@@ -99,6 +99,10 @@ Copyright 2026 Javier Guerrero Solís.
 - The code in `lean/` is licensed under the Apache License 2.0 (see `LICENSE`).
 - The paper in `paper/`, the documents in `docs/` and this README are licensed under the Creative Commons Attribution 4.0 International License (see `LICENSE-CC-BY-4.0.txt`).
 
+## Archive
+
+The repository is archived on Zenodo: [10.5281/zenodo.25345062](https://doi.org/10.5281/zenodo.25345062) covers all versions, and [10.5281/zenodo.25345063](https://doi.org/10.5281/zenodo.25345063) is version 1.0.0.
+
 ## Contact
 
 Javier Guerrero Solís, independent researcher, j.guerrerosolis.research@gmail.com
