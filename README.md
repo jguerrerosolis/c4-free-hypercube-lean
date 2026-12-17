@@ -1,6 +1,6 @@
 # C4-free subgraphs of the hypercube with low-complexity edge rules
 
-A subgraph H of the hypercube Q_n is described by n functions g_i on F_2^n, where g_i(x) = 1 when the edge {x, x + e_i} is in H. This repository contains a Lean 4 proof that, if H has no 4-cycle, then at most K(C, ε) directions i can have both density at least 1/2 + ε and a rule g_i that is a function of C polynomials of degree at most 2. K does not depend on n. With a theorem of Kaufman and Lovett as a hypothesis, the same holds when every g_i has F_2-degree at most 3. A preprint draft is in `paper/`.
+A subgraph H of the hypercube Q_n is described by n functions g_i on F_2^n, where g_i(x) = 1 when the edge {x, x + e_i} is in H. This repository contains a Lean 4 proof that, if H has no 4-cycle, then at most K(C, ε) directions i can have both density at least 1/2 + ε and a rule g_i that is a function of C polynomials of degree at most 2. K does not depend on n. With a theorem of Kaufman and Lovett as a hypothesis, the same holds when every g_i has F_2-degree at most 3. The preprint is in `paper/` and on [Zenodo](https://doi.org/10.5281/zenodo.25345267).
 
 This is a result about a restricted class of subgraphs. It does not solve [Erdős Problem #86](https://www.erdosproblems.com/86), which asks about all C4-free subgraphs of Q_n.
 
@@ -99,9 +99,14 @@ Copyright 2026 Javier Guerrero Solís.
 - The code in `lean/` is licensed under the Apache License 2.0 (see `LICENSE`).
 - The paper in `paper/`, the documents in `docs/` and this README are licensed under the Creative Commons Attribution 4.0 International License (see `LICENSE-CC-BY-4.0.txt`).
 
-## Archive
+## Archive and citation
 
-The repository is archived on Zenodo: [10.5281/zenodo.25345062](https://doi.org/10.5281/zenodo.25345062) covers all versions, and [10.5281/zenodo.25345063](https://doi.org/10.5281/zenodo.25345063) is version 1.0.0.
+- Preprint: [10.5281/zenodo.25345267](https://doi.org/10.5281/zenodo.25345267)
+- Code, version 1.0.0: [10.5281/zenodo.25345063](https://doi.org/10.5281/zenodo.25345063). The DOI [10.5281/zenodo.25345062](https://doi.org/10.5281/zenodo.25345062) covers all versions.
+
+To refer to the results, please cite the preprint:
+
+> Javier Guerrero Solís, *Biased directions in C4-free subgraphs of the hypercube with edge rules of bounded quadratic complexity*, preprint, 2026. https://doi.org/10.5281/zenodo.25345267
 
 ## Contact
 
