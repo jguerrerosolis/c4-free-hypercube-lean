@@ -1,0 +1,11 @@
+name = "cubic86"
+defaultTargets = ["Cubic86"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Cubic86"
+globs = ["Cubic86.+"]

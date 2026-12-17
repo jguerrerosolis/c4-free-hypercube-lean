@@ -1,0 +1,729 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\bias}{bias}
+\DeclareMathOperator{\ex}{ex}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+% Unicode symbols that occur in the Lean excerpts.
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakindent=2em,
+  frame=single,
+  framesep=4pt,
+  xleftmargin=5pt,
+  xrightmargin=5pt,
+  literate=
+    {ℝ}{{$\mathbb R$}}1 {ℕ}{{$\mathbb N$}}1 {δ}{{$\delta$}}1 {ε}{{$\varepsilon$}}1
+    {∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {∑}{{$\sum$}}1 {∏}{{$\prod$}}1 {∈}{{$\in$}}1
+    {→}{{$\to$}}1 {↔}{{$\leftrightarrow$}}1 {≤}{{$\leq$}}1 {≠}{{$\neq$}}1
+    {∧}{{$\land$}}1 {¬}{{$\lnot$}}1 {₀}{{$_0$}}1 {₂}{{$_2$}}1
+    {⟨}{{$\langle$}}1 {⟩}{{$\rangle$}}1 {×}{{$\times$}}1 {≥}{{$\geq$}}1
+}
+
+\title{Biased directions in $C_4$-free subgraphs of the hypercube\\
+with edge rules of bounded quadratic complexity}
+\author{Javier Guerrero Sol\'is\\
+\small Independent researcher\\
+\small \href{mailto:j.guerrerosolis.research@gmail.com}{\texttt{j.guerrerosolis.research@gmail.com}}}
+\date{17 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $H$ be a subgraph of the hypercube $Q_n$. For each direction $i$, let $g_i\colon\F^n\to\F$ be the function with $g_i(x)=1$ if and only if $\{x,x+e_i\}$ is an edge of $H$. We say that $g_i$ has quadratic complexity at most $C$ if it is a function of $C$ polynomials of degree at most $2$. We prove that for every $C$ and every $\varepsilon>0$ there is a constant $K$, independent of $n$, such that if $H$ is $C_4$-free, then at most $K$ of the functions $g_i$ have both quadratic complexity at most $C$ and density at least $\frac12+\varepsilon$. Consequently, if every $g_i$ has quadratic complexity at most $C$, then $H$ has at most $\bigl(\frac12+\varepsilon+\frac{K}{2n}\bigr)n2^{n-1}$ edges. This extends a recent result of Blair, who proved a bound of this type, with an explicit rate, when each $g_i$ is a single polynomial of degree at most $2$. Together with a theorem of Kaufman and Lovett on biased polynomials, our result yields the same conclusions when every $g_i$ has degree at most $3$. The proof combines the equidistribution of quadratic polynomials of high rank with Ramsey's theorem, and gives no useful bound on $K$. The results have been formalized in Lean~4, with the theorem of Kaufman and Lovett taken as a hypothesis. Whether every $C_4$-free subgraph of $Q_n$ has at most $(\frac12+o(1))n2^{n-1}$ edges, a question of Erd\H{o}s, remains open.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{Background}
+
+Let $Q_n$ denote the $n$-dimensional hypercube, that is, the graph on $\F^n$ in which two vertices are adjacent when they differ in exactly one coordinate. It has $n2^{n-1}$ edges. Let $\ex(Q_n,C_4)$ be the maximum number of edges in a $C_4$-free subgraph of $Q_n$. Erd\H{o}s~\cite[Problem~10]{Erdos1984} suggested that $(\frac12+\varepsilon)n2^{n-1}$ edges might suffice to force a $4$-cycle, which leads to the question whether
+\begin{equation}\label{eq:erdos}
+  \ex(Q_n,C_4)\le\Bigl(\frac12+o(1)\Bigr)n2^{n-1}.
+\end{equation}
+This is Problem~\#86 in Bloom's collection~\cite{Bloom86}, and it is open.
+
+The constant $\frac12$ in~\eqref{eq:erdos} would be best possible. Let $H_0$ be the \emph{parity subgraph}, which contains the edge $\{x,x+e_i\}$ if and only if $\sum_{k\ne i}x_k=1$. For $n\ge2$ it is $C_4$-free and contains exactly half of the edges in every direction. The error term cannot be omitted: Brass, Harborth and Nienborg~\cite{BrassHarborthNienborg1995} constructed $C_4$-free subgraphs with at least $\frac12(n+\sqrt n)2^{n-1}$ edges when $n$ is a power of $4$, and with at least $\frac12(n+0.9\sqrt n)2^{n-1}$ edges for all $n\ge9$.
+
+In the other direction, let $\pi=\lim_{n\to\infty}\ex(Q_n,C_4)/(n2^{n-1})$ be the limiting density. Chung~\cite{Chung1992} proved that $\pi\le\frac{2+\sqrt{13}}9\approx0.62284$, and Thomason and Wagner~\cite{ThomasonWagner2009} improved this to $0.62256$ (see~\cite{BaloghHuLidickyLiu2014,Baber2012} for both values). Using flag algebras, Balogh, Hu, Lidick\'y and Liu~\cite{BaloghHuLidickyLiu2014} obtained $0.6068$ and Baber~\cite{Baber2012} obtained $0.60318$. A computer-assisted proof of the bound $0.59088405$ was recently announced by Zhou et al.~\cite{ZhouEtAl2026}. All of these bounds hold for arbitrary $C_4$-free subgraphs. In this paper we prove the bound~\eqref{eq:erdos} for a restricted class of subgraphs, defined by the algebraic complexity of the set of edges in each direction.
+
+\subsection{Main results}
+\label{sec:results}
+
+For a subgraph $H\subseteq Q_n$ and a direction $i\in\{1,\dots,n\}$, define $g_i\colon\F^n\to\F$ by $g_i(x)=1$ if $\{x,x+e_i\}\in E(H)$ and $g_i(x)=0$ otherwise. We call $g_i$ the \emph{edge rule} of $H$ in direction $i$, and
+\[
+  \mu_i=2^{-n}\,\#\{x: g_i(x)=1\}
+\]
+its \emph{density}, which is the proportion of the edges in direction $i$ that belong to $H$. Every function on $\F^n$ is a polynomial, and by the degree of $g_i$ we mean the degree of its multilinear representation. Since $g_i(x+e_i)=g_i(x)$, this degree is at most $n-1$. The edge rules of $H_0$ are linear.
+
+\begin{definition}
+A function $f\colon\F^n\to\F$ has \emph{quadratic complexity} at most $C$ if there are polynomials $q_1,\dots,q_C$ of degree at most $2$ and a function $F\colon\F^C\to\F$ such that $f=F(q_1,\dots,q_C)$.
+\end{definition}
+
+Our main theorem states that a $C_4$-free subgraph has only boundedly many directions whose edge rule has bounded quadratic complexity and density at least $\frac12+\varepsilon$, with a bound that does not depend on $n$.
+
+\begin{theorem}\label{thm:A}
+For every $C\in\mathbb N$ and $\varepsilon>0$ there is $K\in\mathbb N$ such that the following holds for every $n$. Let $H$ be a $C_4$-free subgraph of $Q_n$ whose edge rules all have quadratic complexity at most $C$. Then $\mu_i\ge\frac12+\varepsilon$ for at most $K$ directions $i$.
+\end{theorem}
+
+Summing over all directions, we obtain a bound on the number of edges.
+
+\begin{theorem}\label{thm:Aedges}
+For every $C\in\mathbb N$ and $\varepsilon>0$ there is $K\in\mathbb N$ such that every subgraph $H$ as in Theorem~\ref{thm:A} with $n\ge1$ satisfies
+\[
+  e(H)\le\Bigl(\frac12+\varepsilon+\frac{K}{2n}\Bigr)n2^{n-1}.
+\]
+\end{theorem}
+
+In fact, the assumption on the complexity is needed only for the directions that are counted. To state this more general version, we say that a family $g=(g_i)_{1\le i\le n}$ of functions $g_i\colon\F^n\to\F$ is \emph{square-free} if there are no $i\ne j$ and $z\in\F^n$ with
+\begin{equation}\label{eq:square}
+  g_i(z)=g_j(z)=g_i(z+e_j)=g_j(z+e_i)=1 .
+\end{equation}
+The edge rules of $H$ form a square-free family if and only if $H$ is $C_4$-free (Proposition~\ref{prop:graph}).
+
+\begin{theorem}\label{thm:Aon}
+For every $C\in\mathbb N$ and $\varepsilon>0$ there is $K\in\mathbb N$ such that the following holds for every $n$. Let $g=(g_i)$ be a square-free family, and let $M$ be a set of directions such that for every $i\in M$ the function $g_i$ has quadratic complexity at most $C$ and $\mu_i\ge\frac12+\varepsilon$. Then $|M|\le K$.
+\end{theorem}
+
+Here nothing is assumed about $g_i$ for $i\notin M$, and the functions $g_i$ are not required to satisfy $g_i(x+e_i)=g_i(x)$.
+
+The parity subgraph shows that Theorem~\ref{thm:A} fails for $\varepsilon=0$, even when $C=1$.
+
+\begin{proposition}\label{thm:sharp}
+For $n\ge2$ the graph $H_0$ is $C_4$-free, and each of its edge rules has quadratic complexity at most $1$ and density exactly $\frac12$. Consequently, there is no $K$ such that, for every $n$, every $C_4$-free subgraph of $Q_n$ with edge rules of quadratic complexity at most $1$ has at most $K$ directions with $\mu_i\ge\frac12$.
+\end{proposition}
+
+We next consider edge rules of degree at most $3$. For $f\colon\F^n\to\F$ let
+\[
+  \bias(f)=\E_{x}(-1)^{f(x)} .
+\]
+Green and Tao~\cite{GreenTao2009} proved that a biased polynomial of degree $d$ over a finite field $\mathbb F$ of prime order is a function of boundedly many polynomials of lower degree, provided that $d<|\mathbb F|$. This condition excludes cubic polynomials over $\F$. Kaufman and Lovett~\cite{KaufmanLovett2008} showed that it can be removed. We need only the following case of their result.
+
+\begin{theorem}[Kaufman and Lovett {\cite[Theorem~2]{KaufmanLovett2008}}]\label{thm:KL}
+For every $\delta>0$ there is $C\in\mathbb N$ such that, for every $n$, every polynomial $p\colon\F^n\to\F$ of degree at most $3$ with $\bias(p)\ge\delta$ has quadratic complexity at most $C$.
+\end{theorem}
+
+A more precise structure theorem for biased cubic polynomials was proved by Haramaty and Shpilka~\cite{HaramatyShpilka2010}. If $g_i$ has density at least $\frac12+\varepsilon$, then $g_i+1$ has bias at least $2\varepsilon$, so Theorems~\ref{thm:KL} and~\ref{thm:Aon} together give the following result.
+
+\begin{theorem}\label{thm:graph}
+For every $\varepsilon>0$ there is $K\in\mathbb N$ such that the following holds for every $n$. Let $H$ be a $C_4$-free subgraph of $Q_n$ whose edge rules have degree at most $3$. Then $\mu_i\ge\frac12+\varepsilon$ for at most $K$ directions $i$, and if $n\ge1$ then
+\[
+  e(H)\le\Bigl(\frac12+\varepsilon+\frac{K}{2n}\Bigr)n2^{n-1}.
+\]
+\end{theorem}
+
+In particular, the maximum edge density of a $C_4$-free subgraph of $Q_n$ with edge rules of degree at most $3$ tends to $\frac12$ as $n\to\infty$, the lower bound being given by $H_0$. Theorem~\ref{thm:graph} is the only result of this paper that depends on Theorem~\ref{thm:KL}.
+
+All of these results have been formalized in Lean~4. In the formal version of Theorem~\ref{thm:graph}, Theorem~\ref{thm:KL} is an explicit hypothesis, since we have not formalized its proof. Details are given in Section~\ref{sec:lean}.
+
+\subsection{Related work}
+\label{sec:related}
+
+The result closest to ours is due to Blair~\cite{BlairPR293,Blair2026}, who proved in December 2026 that a $C_4$-free subgraph of $Q_n$ has density at most $\frac12+o(1)$ if its edge rules are functions of boundedly many linear forms, or if each of them is a single polynomial of degree at most $2$. Both bounds are explicit and have been formalized in Lean~4. Blair also treats edge rules of bounded Fourier algebra norm (the $\ell^1$ norm of the Fourier coefficients) and edge rules that depend only on membership in boundedly many affine subspaces.\footnote{Our description is based on the written proof of Theorem~7 in~\cite{BlairPR293}, on the preprint~\cite{Blair2026} and on the Lean statements. We have not compiled the Lean code of~\cite{BlairPR293}.} Table~\ref{tab:related} compares these results with ours.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.29\textwidth}p{0.33\textwidth}p{0.30\textwidth}@{}}
+\hline
+Edge rule in each direction & Blair~\cite{BlairPR293,Blair2026} & This paper \\
+\hline
+Function of at most $r$ linear forms & Density at most $\frac12+\frac{C_r}{n}$ & Theorem~\ref{thm:Aedges} with $C=r$ (weaker bound) \\
+One polynomial of degree at most $2$ & Density at most $\frac12+2(\ln n)^{-1/10}$ for $n\ge2$ & Theorem~\ref{thm:Aedges} with $C=1$ (no explicit rate) \\
+Algebra norm at most $M$, or membership in at most $k$ affine subspaces & Boundedly many directions of density at least $\frac12+\eta$ & Not covered \\
+Function of $C\ge2$ polynomials of degree at most $2$ & Not treated & Theorems~\ref{thm:A} and~\ref{thm:Aedges} \\
+Degree at most $3$ & Not treated & Theorem~\ref{thm:graph} \\
+\hline
+\end{tabular}
+\caption{Bounds for $C_4$-free subgraphs of $Q_n$ under restrictions on the edge rules.}
+\label{tab:related}
+\end{table}
+
+The case $C=1$ of our results is therefore not new, and Blair's bound is stronger in that case. The general strategy is also common to both works: a biased edge rule is shown to have low rank, and Ramsey's theorem is then used to find directions that behave alike. The new difficulty for $C\ge2$ is that a biased function of several quadratic polynomials need not be a function of boundedly many linear forms, so quadratic polynomials of high rank have to be kept throughout the argument. An example is given in Section~\ref{sec:separation}, where we also show that the class of functions of bounded quadratic complexity neither contains nor is contained in the classes defined by the algebra norm or by affine subspaces.
+
+Cassidy~\cite{AffineNote2026} observed that if each edge rule is zero, identically one or given by a single nonconstant affine equation, then the density is at most $\frac12+\frac1{2n}$, and that this is attained for every $n$. An online comment by the user FelixDou~\cite{FelixDou2026} reports Lean proofs of bounds of this kind for ``bounded parity inputs or quadratic rows''; we were unable to locate the corresponding code. A different restriction was studied by Bialostocki~\cite{Bialostocki1983}, who proved, as cited in~\cite{AlonRadoicicSudakovVondrak2006,Wang2026}, that if the edges of $Q_n$ are coloured with two colours and there is no monochromatic $C_4$, then each colour class has at most $(n+\sqrt n)2^{n-2}$ edges.
+
+To the best of our knowledge, Theorems~\ref{thm:A} and~\ref{thm:Aedges} for $C\ge2$ and Theorem~\ref{thm:graph} are new. Our search of the literature was carried out on 17~December 2026. It did not include MathSciNet, zbMATH or the papers citing~\cite{Baber2012}, and many of the papers citing the other main references were examined by title only. Since several of the works mentioned above are only a few weeks old, we would be grateful to learn of any further overlap.
+
+\subsection{Outline of the proof}
+
+Suppose that $H$ is $C_4$-free and that many of its edge rules are functions of $C$ quadratic polynomials and have density at least $\frac12+\varepsilon$. The proof has three steps.
+
+In the first step (Section~\ref{sec:regular}) we pass to a large set of directions on which the edge rules have a regular description. Each $g_i$ is written as a function of linear forms $W$ and quadratics $Q$ that are common to all directions, and of linear forms $l_i$ and quadratics $p_i$ that depend on $i$. For any two directions $i<j$, the linear forms in $(W,l_i,l_j)$ are required to be independent, and every nontrivial combination of the quadratics in $(Q,p_i,p_j)$ is required to have high rank. If one of these conditions fails for many pairs, Ramsey's theorem provides a large set of directions on which it fails in the same way, and the resulting relation can be used to remove one of the forms or quadratics. The procedure terminates after boundedly many rounds.
+
+In the second step (Section~\ref{sec:homog}), further applications of Ramsey's theorem for pairs and triples give five directions $\mathbf a<i<\mathbf b<j<\mathbf d$ on which the relevant values of the linear forms and of the polar forms are constant, and for which $g_i$ and $g_j$ are given by the same function $\Gamma$. The $4$-cycle is sought in directions $i$ and $j$. The other three directions serve to show that two translations that occur in the argument are compatible.
+
+In the third step (Section~\ref{sec:core}) we show that translation by $e_i$ and translation by $e_j$ act on the values of $W$, $Q$ and the linear forms through the same bijection $T$, up to a translation in a suitable subspace. By equidistribution, all combinations of values occur. The absence of a $4$-cycle in directions $i$ and $j$ then implies that $\Gamma$ equals $1$ on at most half of the values lying over a state and its image under $T$. Averaging over all states gives $\mu_i\le\frac12+\frac\varepsilon2$, a contradiction.
+
+The paper is organized as follows. Section~\ref{sec:prelim} relates subgraphs to their edge rules and contains the proof of Proposition~\ref{thm:sharp}. Section~\ref{sec:quadratics} collects the facts that we need about quadratics over $\F$. Sections~\ref{sec:regular}, \ref{sec:homog} and~\ref{sec:core} carry out the three steps above, and the main theorems are deduced in Section~\ref{sec:proofs}. Section~\ref{sec:lean} describes the formalization, and Section~\ref{sec:remarks} contains further remarks and open problems.
+
+\section{Preliminaries}
+\label{sec:prelim}
+
+\subsection{Derivatives and degree}
+
+Let $V$ be a finite-dimensional vector space over $\F$. For $f\colon V\to\F$ and $h\in V$, the \emph{derivative} of $f$ in direction $h$ is $D_hf(x)=f(x+h)+f(x)$. We say that $f$ has degree at most $d$ if all its $(d+1)$-fold derivatives vanish. For $V=\F^n$ this agrees with the usual notion.
+
+\begin{proposition}\label{prop:bridge}
+For $f\colon\F^n\to\F$ and every $d$ the following are equivalent: all $(d+1)$-fold derivatives of $f$ vanish; $f$ is given by a polynomial of total degree at most $d$; and $f(x)=\sum_Sc_S\prod_{i\in S}x_i$ with $c_S=0$ whenever $|S|>d$.
+\end{proposition}
+
+\begin{proof}
+Suppose that all $(d+1)$-fold derivatives of $f$ vanish. For $T\subseteq\{1,\dots,n\}$ let $x_T$ agree with $x$ on $T$ and vanish elsewhere. For $i\notin T$,
+\[
+  f(x_{T\cup\{i\}})=f(x_T)+x_i\,D_{e_i}f(x_T).
+\]
+By induction on $|T|$, for all $d$ and $f$ simultaneously, $x\mapsto f(x_T)$ is a polynomial of total degree at most $d$, since all $d$-fold derivatives of $D_{e_i}f$ vanish. When $d=0$ the second term is zero. Take $T=\{1,\dots,n\}$. A polynomial of total degree at most $d$ gives the third form by replacing every $x_i^k$ with $k\ge1$ by $x_i$.
+
+Conversely, the identity $D_h(fg)=D_hf\cdot(D_hg+g)+f\cdot D_hg$ and induction show that degrees, in the sense of derivatives, add under multiplication. So $\prod_{i\in S}x_i$ has degree at most $|S|$, and sums do not increase the degree.
+\end{proof}
+
+\subsection{Subgraphs and edge rules}
+
+\begin{proposition}\label{prop:graph}
+Let $H\subseteq Q_n$ have edge rules $g=(g_i)$. Then $H$ is $C_4$-free if and only if $g$ is square-free, and $\sum_i\#\{x:g_i(x)=1\}=2\,e(H)$.
+\end{proposition}
+
+\begin{proof}
+If \eqref{eq:square} holds for some $i\ne j$ and $z$, then the vertices $z,z+e_i,z+e_i+e_j,z+e_j$ are distinct and form a $4$-cycle in $H$. Conversely, let $c_0c_1c_2c_3$ be a $4$-cycle in $H$, with steps in directions $i,j,k,m$. Since $c_2\ne c_0$ and $c_3\ne c_1$, we have $j\ne i$ and $m\neq i$. The four steps add up to $0$, so comparing the coordinates in direction $i$ gives $k=i$, and hence $c_3=c_0+e_j$. This is~\eqref{eq:square} with $z=c_0$. For the second claim, note that the degree of $x$ in $H$ is $\#\{i:g_i(x)=1\}$ and that the degrees add up to $2e(H)$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{thm:sharp}]
+The edge rules of $H_0$ are the linear forms $g_i(x)=\sum_{k\neq i}x_k$. If $g_i(z)=1$ and $j\neq i$, then $g_i(z+e_j)=0$. Hence $g$ is square-free, and $H_0$ is $C_4$-free by Proposition~\ref{prop:graph}. For $n\ge2$ each $g_i$ is a nonzero linear form, so it has density $\frac12$ and quadratic complexity at most $1$. The last claim follows by taking $n=K+2$.
+\end{proof}
+
+\section{Quadratics over \texorpdfstring{$\F$}{F2}}
+\label{sec:quadratics}
+
+From now on $V$ is a finite-dimensional vector space over $\F$, and a function $V\to\F$ of degree at most $2$ is called a \emph{quadratic}. Linear forms have no constant term unless stated otherwise.
+
+\subsection{Polar form, rank and bias}
+
+For a quadratic $q$ let
+\[
+  B_q(x,y)=q(x+y)+q(x)+q(y)+q(0).
+\]
+Since third derivatives of $q$ vanish, $B_q$ is bilinear. It is symmetric, $B_q(x,x)=0$, and
+\begin{equation}\label{eq:Dpolar}
+  D_hq(x)=B_q(h,x)+q(h)+q(0).
+\end{equation}
+The \emph{rank} of $q$ is the rank of $B_q$. It does not change when a linear form is added to $q$.
+
+\begin{lemma}\label{lem:bias}
+If $q$ is a quadratic of rank $r$, then $\bigl|\E_x(-1)^{q(x)}\bigr|\le2^{-r/2}$.
+\end{lemma}
+
+\begin{proof}
+Let $S=\sum_x(-1)^{q(x)}$. By \eqref{eq:Dpolar}, $S^2=\sum_h\sum_x(-1)^{B_q(h,x)+q(h)+q(0)}$. The inner sum is $0$ if $B_q(h,\cdot)\ne0$, and at most $|V|$ otherwise. Hence $S^2\le|V|\cdot|\ker B_q|=|V|^2\,2^{-r}$.
+\end{proof}
+
+\subsection{Equidistribution}
+
+\begin{definition}
+A finite family $F=(F_1,\dots,F_m)$ of functions on $V$ has \emph{high rank} $R$ if every nonzero combination $\sum_k\psi_kF_k$ is a quadratic of rank at least $R$.
+\end{definition}
+
+\begin{lemma}\label{lem:fibre}
+Let $L\colon V\to\F^{\kappa}$ be linear and let $X$ be a nonempty fibre of $L$. Then $|V|\le2^\kappa|X|$. If $q$ is a quadratic of rank at least $R$, then $\bigl|\sum_{x\in X}(-1)^{q(x)}\bigr|\le|V|2^{-R/2}$.
+\end{lemma}
+
+\begin{proof}
+All nonempty fibres have the same size and there are at most $2^\kappa$ of them. For the second claim, write the indicator of $X=\{Lx=y\}$ as $2^{-\kappa}\sum_{\lambda\in\F^\kappa}(-1)^{\lambda\cdot(Lx+y)}$. The sum over $X$ becomes an average over $\lambda$ of terms $\pm\sum_{x\in V}(-1)^{q(x)+\lambda\cdot Lx}$. Each of them is at most $|V|2^{-R/2}$ in absolute value by Lemma~\ref{lem:bias}, because $q+\lambda\cdot L$ has the same rank as $q$.
+\end{proof}
+
+\begin{proposition}\label{prop:support}
+Let $F=(F_1,\dots,F_m)$ have high rank $R$ and let $L\colon V\to\F^\kappa$ be linear.
+\begin{enumerate}
+\item[(i)] If $R\ge2\kappa+2m$, then on every nonempty fibre of $L$ the vector $F$ takes every value in $\F^m$.
+\item[(ii)] If $L$ is surjective, then for all $y\in\F^\kappa$ and $v\in\F^m$ the proportion of $x\in V$ with $Lx=y$ and $F(x)=v$ differs from $2^{-(\kappa+m)}$ by at most $2^{-R/2}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Let $X$ be a nonempty fibre and let $N_v$ be the number of $x\in X$ with $F(x)=v$. Expanding the condition $F(x)=v$ in characters and separating the term $\psi=0$,
+\begin{equation}\label{eq:count}
+  \bigl|2^mN_v-|X|\bigr|\le\sum_{\psi\neq0}\Bigl|\sum_{x\in X}(-1)^{\psi\cdot F(x)}\Bigr|\le(2^m-1)\,|V|\,2^{-R/2}
+\end{equation}
+by Lemma~\ref{lem:fibre}. If $R\ge2\kappa+2m$, the right side is at most $(2^m-1)2^{\kappa}|X|2^{-\kappa-m}<|X|$, so $N_v\ne0$. If $L$ is surjective, then $|X|=2^{-\kappa}|V|$, and dividing \eqref{eq:count} by $2^m|V|$ gives (ii).
+\end{proof}
+
+Note that $L$ is not assumed to be surjective in part~(i). This will be important in the proof of Lemma~\ref{lem:two}.
+
+\subsection{Normal form and peeling}
+
+\begin{lemma}\label{lem:normal}
+A quadratic $q$ has even rank $2k$, and there are linear forms $u_1,v_1,\dots,u_k,v_k,l_0$ and a constant $c$ with $q=c+l_0+\sum_{t\le k}u_tv_t$. In particular, if $\rank q<R$, then $q$ is a function of at most $R$ linear forms.
+\end{lemma}
+
+\begin{proof}
+If $B_q=0$, then $q+q(0)$ is additive and the claim holds with $k=0$. Otherwise choose $a,b$ with $B_q(a,b)=1$, put $u=B_q(b,\cdot)$ and $v=B_q(a,\cdot)$, and let $q'=q+uv$. Then
+\[
+  B_{q'}(x,y)=B_q(x,y)+u(x)v(y)+u(y)v(x).
+\]
+Hence $\ker B_q\subseteq\ker B_{q'}$ and $a,b\in\ker B_{q'}$. The map $x\mapsto(u(x),v(x))$ sends $\ker B_{q'}$ onto $\F^2$, since it sends $a$ and $b$ to $(1,0)$ and $(0,1)$, and its kernel on $\ker B_{q'}$ is $\ker B_q$. So $\rank q'=\rank q-2$, and we conclude by induction on the rank. The last claim holds because $2k+1\le R$.
+\end{proof}
+
+The next lemma allows us to remove a component from a family of functions when some combination of them has low rank.
+
+\begin{lemma}[Peeling]\label{lem:peel}
+Let $q_0,r_1,\dots,r_m$ be functions on $V$, let $\varphi\in\F^m$ with $\varphi_{k_0}=1$, and suppose that $q_0+\sum_k\varphi_kr_k$ is a quadratic of rank less than $R$. Then there is a linear map $L\colon V\to\F^R$ such that $r_{k_0}$ is a function of $L$, $q_0$ and the $r_k$ with $k\neq k_0$.
+\end{lemma}
+
+\begin{proof}
+Solve for $r_{k_0}$ and apply Lemma~\ref{lem:normal} to the combination. If fewer than $R$ linear forms are needed, set the remaining components of $L$ to zero.
+\end{proof}
+
+Since $k_0$ depends only on $\varphi$, the same component can be removed for many directions at once.
+
+\section{Regularization}
+\label{sec:regular}
+
+\subsection{Ramsey's theorem}
+
+We use Ramsey's theorem for pairs and triples in a finite linearly ordered set, where colours are assigned to increasing tuples. The following explicit bounds are sufficient for our purposes. For $c$ colours let $P(0)=0$, $P(L+1)=c\,P(L)+1$ and $r_2(m,c)=P(cm)+1$, and let $P'(0)=0$, $P'(L+1)=r_2(P'(L),c)+1$ and $r_3(m,c)=P'(cm)+1$. Then every colouring of the pairs of a set of at least $r_2(m,c)$ elements, and every colouring of the triples of a set of at least $r_3(m,c)$ elements, has a monochromatic subset of size $m$. The proof is the standard one. One repeatedly removes the least element $x$ and passes to a subset on which the colour of a tuple beginning with $x$ depends only on $x$, using the pigeonhole principle in the case of pairs and the result for pairs in the case of triples. A final application of the pigeonhole principle to the colours attached to the removed elements completes the argument.
+
+\subsection{Systems of forms}
+
+Let $M$ be a finite linearly ordered set of directions, with a vector $e_i\in V$ for each $i$ and a function $g_i\colon V\to\{0,1\}$ for each $i\in M$.
+
+\begin{definition}
+A \emph{system} of type $(s,t,a,b)$ consists of a linear map $W\colon V\to\F^s$ and a $t$-tuple $Q$ of quadratics, shared by all directions, and for each $i$ a linear map $l_i\colon V\to\F^a$ and a $b$-tuple $p_i$ of quadratics, private to $i$. It \emph{explains} $(g_i)_{i\in M}$ if for each $i\in M$ the value $g_i(x)$ is determined by $(W(x),Q(x),l_i(x),p_i(x))$.
+\end{definition}
+
+At this stage the function that computes $g_i$ from these data may depend on $i$; a common function is obtained in Section~\ref{sec:homog}. If one system explains $(g_i)$ and its data for each $i\in M'\subseteq M$ are determined by those of a second system, then the second system explains $(g_i)_{i\in M'}$.
+
+Fix $e\in\mathbb N$, which will control the error term in the density bound, and put
+\begin{equation}\label{eq:R}
+  R(s,t,a,b)=2(s+2a+2b)+2(t+2b)+2e+2 .
+\end{equation}
+
+\subsection{Removing linear relations}
+
+\begin{proposition}\label{prop:linear}
+Let $m\colon\mathbb N^2\to\mathbb N$ and $s,a\in\mathbb N$. There is $N$ such that for every $V$, every $M$ with $|M|\ge N$ and all linear maps $W\colon V\to\F^s$ and $l_i\colon V\to\F^a$ $(i\in M)$, there are $s',a'$, linear maps $W'\colon V\to\F^{s'}$ and $l_i'\colon V\to\F^{a'}$, and $M'\subseteq M$ with $|M'|\ge m(s',a')$, such that
+\begin{enumerate}
+\item[(i)] for $i\in M'$, if $W'(x)=0$ and $l'_i(x)=0$, then $W(x)=0$ and $l_i(x)=0$;
+\item[(ii)] for $i<j$ in $M'$ the map $(W',l'_i,l'_j)\colon V\to\F^{s'+2a'}$ is surjective.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+We use induction on $(a,s)$ in lexicographic order. Let $N_1$ be the bound for $(a-1,s+1)$ if $a\ge1$ and let $N_2$ be the bound for $(a,s-1)$ if $s\ge1$, with $0$ in the missing cases. Colour a pair $i<j$ by a linear functional $f$ on $\F^s\times\F^a\times\F^a$ that vanishes on the image of $(W,l_i,l_j)$, choosing $f=0$ if and only if that map is surjective. There are $2^{s+2a}$ colours. If $|M|\ge r_2(m(s,a)+N_1+N_2+2,\,2^{s+2a})$, there is $T\subseteq M$ with $|T|=m(s,a)+N_1+N_2+2$ on which the colour is a fixed $f=(f_1,f_2,f_3)$, so that
+\[
+  f_1(W(x))+f_2(l_i(x))+f_3(l_j(x))=0\qquad(i<j\text{ in }T,\ x\in V).
+\]
+
+If $f=0$, take $W'=W$, $l'_i=l_i$ and $M'=T$.
+
+If $f_2=f_3=0$ and $f_1\neq0$, then $f_1\circ W=0$. One coordinate of $W$ is a combination of the others, and we drop it. This leaves type $(a,s-1)$.
+
+If $f_3=0$ and $f_2\neq0$, let $j=\max T$. For every other $i\in T$ we have $f_2(l_i)=f_1(W)$, so when $W(x)=0$ one fixed coordinate of $l_i(x)$ is determined by the others. Remove $j$ from $T$ and drop that coordinate from every $l_i$. In order to treat this case together with the next one, we add a zero form to $W$. This leaves type $(a-1,s+1)$.
+
+If $f_3\ne0$, let $i_0=\min T$. Add the form $f_2\circ l_{i_0}$ to $W$ and remove $i_0$ from $T$. For every remaining $j$, when the enlarged $W$ vanishes at $x$ we get $f_3(l_j(x))=0$, so one fixed coordinate of $l_j$ can be dropped. This again leaves type $(a-1,s+1)$.
+
+In each of the last three cases enough directions remain to apply the induction hypothesis, and condition (i) is preserved under composition.
+\end{proof}
+
+It is essential for the next step that the required size $m(s',a')$ is allowed to depend on $s'$ and $a'$, which are not known in advance.
+
+\subsection{Removing combinations of low rank}
+
+\begin{proposition}\label{prop:quad}
+Let $e,s,t,a,b\in\mathbb N$, and for each type $\tau$ let $N_3(\tau)\in\mathbb N$ be given. There is $N$ such that the following holds for every $V$. If $|M|\ge N$ and a system of type $(s,t,a,b)$ explains $(g_i)_{i\in M}$, then there are a type $\tau'=(s',t',a',b')$, a set $M'\subseteq M$ with $|M'|\ge N_3(\tau')$, and a system of type $\tau'$ explaining $(g_i)_{i\in M'}$ such that
+\begin{enumerate}
+\item[(P1)] for $i<j$ in $M'$ the map $(W,l_i,l_j)$ is surjective;
+\item[(P2)] for $i\in M'$ and every $k$, the linear form $B_{Q_k}(e_i,\cdot)$ vanishes on $\ker W\cap\ker l_i$;
+\item[(P3)] for $i<j$ in $M'$ the family $(Q,p_i,p_j)$ has high rank $R(\tau')$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+We use induction on $(b,t)$ in lexicographic order, for all $s$ and $a$ simultaneously. Each round of the induction proceeds as follows.
+
+First append to each $l_i$ the $t$ linear forms $B_{Q_k}(e_i,\cdot)$, which gives $a+t$ private forms, and apply Proposition~\ref{prop:linear}. We obtain $s',a'$ and new maps, which we again call $W$ and $l_i$, on a set $M_1$ of directions whose size may be prescribed as a function of $(s',a')$. By part (i) of that proposition the old values of $W$ and $l_i$ are determined by the new ones, so the new system, of type $(s',t,a',b)$, still explains the rules. It satisfies (P1), and (P2) holds because the forms $B_{Q_k}(e_i,\cdot)$ were included among the private forms.
+
+Now let $R=R(s',t,a',b)$. Colour a pair $i<j$ in $M_1$ by $0$ if $(Q,p_i,p_j)$ has high rank $R$. Otherwise colour it by a nonzero $\psi=(\chi,\varphi,\varphi')\in\F^{t+2b}$ for which $\chi\cdot Q+\varphi\cdot p_i+\varphi'\cdot p_j$ has rank less than $R$. Let $T\subseteq M_1$ be monochromatic of colour $\psi$, as large as we need.
+
+If $\psi=0$, then (P3) holds on $T$ and the proof is complete.
+
+If $\varphi=\varphi'=0$ and $\chi\ne0$, then $\chi\cdot Q$ has rank less than $R$. By Lemma~\ref{lem:peel} one component of $Q$ is a function of the others and of $R$ linear forms. Remove it and add those forms to $W$. The new type is $(s'+R,\,t-1,\,a',\,b)$.
+
+If $\varphi'=0$ and $\varphi\ne0$, let $j=\max T$ and remove it. For every remaining $i$, the combination $\chi\cdot Q+\varphi\cdot p_i$ has rank less than $R$. By Lemma~\ref{lem:peel} one component of $p_i$, with an index that does not depend on $i$, is a function of $Q$, of the other components of $p_i$ and of $R$ linear forms, which we add to $l_i$. As before, we add a zero component to $Q$, so that the resulting type is the same as in the next case. The new type is $(s',\,t+1,\,a'+R,\,b-1)$.
+
+If $\varphi'\ne0$, let $i_0=\min T$ and remove it. Add the quadratic $r_0=\varphi\cdot p_{i_0}$ to the shared tuple $Q$. For every remaining $j$, the combination $\chi\cdot Q+r_0+\varphi'\cdot p_j$ has rank less than $R$, so Lemma~\ref{lem:peel} removes one component of $p_j$ at the cost of $R$ linear forms added to $l_j$. The new type is $(s',\,t+1,\,a'+R,\,b-1)$.
+
+In the last three cases the new system explains the rules on the remaining directions, and $(b,t)$ has decreased. Properties (P1) and (P2) may be lost, but the next round restores them. The numbers of directions required by the induction hypothesis depend on $(s',a')$ only, and so does the number of colours, so the size of $M_1$ can be prescribed in advance.
+\end{proof}
+
+\section{Homogeneous directions}
+\label{sec:homog}
+
+We now pass to five directions on which the system is homogeneous in the following sense.
+
+\begin{definition}\label{def:pair}
+A \emph{homogeneous pair} of type $(s,t,a,b)$ and rank $R$ consists of shared data $W,Q$, private data $l_i,p_i$ and $l_j,p_j$, five vectors $e_{\mathbf a},e_i,e_{\mathbf b},e_j,e_{\mathbf d}$, linear maps $E_1\colon\F^s\to\F^t$ and $E_2\colon\F^a\to\F^t$, and vectors $E_0\in\F^t$, $\delta\in\F^s$, $\eta^+,\eta^-\in\F^a$, such that
+\begin{enumerate}
+\item[(H1)] $(W,l_i,l_j)$ is surjective;
+\item[(H2)] $D_{e_i}Q=E_0+E_1W+E_2l_i$ and $D_{e_j}Q=E_0+E_1W+E_2l_j$;
+\item[(H3)] $(Q,p_i,p_j)$ has high rank $R$;
+\item[(H4)] $W$ takes the value $\delta$ at each of the five vectors;
+\item[(H5)] $l_i(e_{\mathbf a})=\eta^-$ and $l_i(e_{\mathbf b})=l_i(e_j)=l_i(e_{\mathbf d})=\eta^+$, while $l_j(e_{\mathbf a})=l_j(e_i)=l_j(e_{\mathbf b})=\eta^-$ and $l_j(e_{\mathbf d})=\eta^+$;
+\item[(H6)] $B_Q(e_i,e_{\mathbf a})=B_Q(e_i,e_{\mathbf b})$, $B_{p_j}(e_i,e_{\mathbf a})=B_{p_j}(e_i,e_{\mathbf b})$ and $B_{p_i}(e_j,e_{\mathbf b})=B_{p_i}(e_j,e_{\mathbf d})$, componentwise.
+\end{enumerate}
+\end{definition}
+
+The bold letters $\mathbf a,\mathbf b,\mathbf d$ denote directions and are unrelated to the parameters $a$ and $b$.
+
+\begin{proposition}\label{prop:homog}
+For each type $\tau=(s,t,a,b)$ there is $N_3(\tau)$ such that the following holds. Let a system of type $\tau$ explain $(g_i)_{i\in M}$ and satisfy {\rm(P1)--(P3)} on $M$, with $|M|\ge N_3(\tau)$. Then there are five directions $\mathbf a<i<\mathbf b<j<\mathbf d$ in $M$ that, with the data of the system, form a homogeneous pair of rank $R(\tau)$, and a function $\Gamma$ with
+\[
+  g_i=\Gamma(W,Q,l_i,p_i),\qquad g_j=\Gamma(W,Q,l_j,p_j).
+\]
+\end{proposition}
+
+\begin{proof}
+For $i\in M$ the map $(W,l_i)$ is surjective by (P1), so by (P2) there is a linear map $\mathcal E_i\colon\F^{s}\times\F^a\to\F^t$ with $B_Q(e_i,x)=\mathcal E_i(W(x),l_i(x))$. Since the system explains $g_i$, there is also a function $\Gamma_i$ on $\F^{s+t+a+b}$ with $g_i=\Gamma_i(W,Q,l_i,p_i)$; set it to $0$ at values that are not attained.
+
+By the pigeonhole principle we may pass to a subset of $M$ on which
+\[
+  \bigl(Q(e_i)+Q(0),\ \mathcal E_i,\ W(e_i),\ \Gamma_i\bigr)
+\]
+is constant. By Ramsey's theorem for pairs we may then assume that for $x<y$ the triple
+\[
+  \bigl(l_x(e_y),\ l_y(e_x),\ B_Q(e_x,e_y)\bigr)
+\]
+is constant. By Ramsey's theorem for triples there are five directions $\mathbf a<i<\mathbf b<j<\mathbf d$ among which, for $x<y<z$, the pair
+\[
+  \bigl(B_{p_x}(e_y,e_z),\ B_{p_z}(e_x,e_y)\bigr)
+\]
+is constant. All numbers of colours depend only on $\tau$.
+
+Property (H1) is (P1) and (H3) is (P3). Let $E_0$ and $\delta$ be the common values of $Q(e_i)+Q(0)$ and $W(e_i)$, let $E_1$ and $E_2$ be the restrictions of the common $\mathcal E$ to the two factors, and let $\eta^+$ and $\eta^-$ be the common values of $l_x(e_y)$ and $l_y(e_x)$ for $x<y$. Then (H2) follows from \eqref{eq:Dpolar}, and (H4) and (H5) are immediate. The first equality in (H6) compares the pairs $(\mathbf a,i)$ and $(i,\mathbf b)$. The second compares the triples $(\mathbf a,i,j)$ and $(i,\mathbf b,j)$, in which $j$ is last. The third compares $(i,\mathbf b,j)$ and $(i,j,\mathbf d)$, in which $i$ is first.
+\end{proof}
+
+\begin{corollary}\label{cor:step1}
+For every type $\tau$ there is $N$ such that the following holds. If $|M|\ge N$ and a system of type $\tau$ explains $(g_i)_{i\in M}$, then there are $i<j$ in $M$ that belong to a homogeneous pair of some type $\tau'$ and rank $R(\tau')$, and a function $\Gamma$ such that $g_i=\Gamma(W,Q,l_i,p_i)$ and $g_j=\Gamma(W,Q,l_j,p_j)$ in terms of the data of this pair.
+\end{corollary}
+
+\begin{proof}
+Apply Proposition~\ref{prop:quad} with the numbers $N_3(\tau')$ given by Proposition~\ref{prop:homog}, and then apply Proposition~\ref{prop:homog} to the resulting system.
+\end{proof}
+
+\section{The density bound}
+\label{sec:core}
+
+Fix a homogeneous pair and a function $\Gamma\colon\F^s\times\F^t\times\F^a\times\F^b\to\{0,1\}$. Put $g_i=\Gamma(W,Q,l_i,p_i)$ and $g_j=\Gamma(W,Q,l_j,p_j)$, and suppose that \eqref{eq:square} holds for no $z\in V$. Define linear maps $P_i,P_j\colon V\to\F^b$ by
+\[
+  P_i(x)=B_{p_i}(e_j,x),\qquad P_j(x)=B_{p_j}(e_i,x).
+\]
+These are the linear parts of $D_{e_j}p_i$ and $D_{e_i}p_j$. Let $Z\subseteq\F^a$ be the subspace
+\[
+  Z=\ker E_2\ \cap\ l_i\bigl(\ker W\cap\ker l_j\cap\ker P_j\bigr)\ \cap\ l_j\bigl(\ker W\cap\ker l_i\cap\ker P_i\bigr).
+\]
+Thus $l_i$ can be changed by any $u\in Z$ without affecting $W$, $l_j$ or $D_{e_i}p_j$, and $l_j$ can be changed by $u$ without affecting $W$, $l_i$ or $D_{e_j}p_i$.
+
+\begin{lemma}\label{lem:one}
+$\eta^++\eta^-\in Z$.
+\end{lemma}
+
+\begin{proof}
+Evaluate the first identity in (H2) at $e_{\mathbf a}$ and at $e_{\mathbf b}$. By \eqref{eq:Dpolar} and (H6) the left sides agree, and by (H4) so do the terms with $W$. Hence $E_2\eta^-=E_2\eta^+$.
+
+Let $h=e_{\mathbf a}+e_{\mathbf b}$. Then $W(h)=2\delta=0$, $l_j(h)=2\eta^-=0$, $P_j(h)=B_{p_j}(e_i,e_{\mathbf a})+B_{p_j}(e_i,e_{\mathbf b})=0$ and $l_i(h)=\eta^-+\eta^+$.
+
+Let $h'=e_{\mathbf b}+e_{\mathbf d}$. Then $W(h')=0$, $l_i(h')=2\eta^+=0$, $P_i(h')=B_{p_i}(e_j,e_{\mathbf b})+B_{p_i}(e_j,e_{\mathbf d})=0$ and $l_j(h')=\eta^-+\eta^+$.
+\end{proof}
+
+A \emph{state} is a triple $(w,q,l)\in\F^s\times\F^t\times\F^a$. Define
+\[
+  T(w,q,l)=(w+\delta,\ q+E_0+E_1w+E_2l,\ l+\eta^+).
+\]
+This is a bijection, since $w$ and $l$ can be recovered first and then $q$. For $u\in Z$ we have $E_2u=0$, hence $T(w,q,l+u)=T(w,q,l)+(0,0,u)$. For a state $x=(w,q,l)$ let
+\[
+  A(x)=\#\{(u,p)\in Z\times\F^b:\ \Gamma(w,q,l+u,p)=1\}.
+\]
+
+\begin{lemma}\label{lem:two}
+If $R\ge2(s+2a+2b)+2(t+2b)$, then $A(x)+A(Tx)\le|Z|\,2^b$ for every state $x$.
+\end{lemma}
+
+\begin{proof}
+Let $x=(w,q,l)$. By (H1) there is $z_0\in V$ with $W(z_0)=w$ and $l_i(z_0)=l_j(z_0)=l$. For $u\in Z$ choose $h_u\in\ker W\cap\ker l_j\cap\ker P_j$ with $l_i(h_u)=u$ and $h'_u\in\ker W\cap\ker l_i\cap\ker P_i$ with $l_j(h'_u)=u$. Put
+\[
+  m(u)=D_{e_j}p_i(z_0+h_u),\qquad m'(u)=D_{e_i}p_j(z_0+h'_u).
+\]
+
+Let $(u,p)$ and $(u',p')$ be arbitrary elements of $Z\times\F^b$. Consider the fibre of the linear map $(W,l_i,l_j,P_i,P_j)\colon V\to\F^{s+2a+2b}$ through the point $z_1=z_0+h_u+h'_{u'}$. By Proposition~\ref{prop:support}(i), applied to the $t+2b$ quadratics $(Q,p_i,p_j)$, this fibre contains a point $z$ with $Q(z)=q$, $p_i(z)=p$ and $p_j(z)=p'$. The linear map need not be surjective, but the fibre is nonempty because it contains $z_1$. We have
+\[
+  W(z)=w,\quad l_i(z)=l+u,\quad l_j(z)=l+u',\quad P_i(z)=P_i(z_0+h_u),\quad P_j(z)=P_j(z_0+h'_{u'}),
+\]
+and by \eqref{eq:Dpolar} the last two give $D_{e_j}p_i(z)=m(u)$ and $D_{e_i}p_j(z)=m'(u')$. Moreover $E_2u=E_2u'=0$, so by (H2) both $D_{e_j}Q(z)$ and $D_{e_i}Q(z)$ are equal to $E_0+E_1w+E_2l$. With (H4) and (H5), and writing $(\bar w,\bar q,\bar l)=T(x)$,
+\begin{align*}
+  g_i(z)&=\Gamma(w,q,l+u,p), & g_i(z+e_j)&=\Gamma(\bar w,\bar q,\bar l+u,\;p+m(u)),\\
+  g_j(z)&=\Gamma(w,q,l+u',p'), & g_j(z+e_i)&=\Gamma(\bar w,\bar q,\bar l+u'+\eta^++\eta^-,\;p'+m'(u')).
+\end{align*}
+In the last expression we used $l_j(e_i)=\eta^-$ and $l+u'+\eta^-=\bar l+u'+(\eta^++\eta^-)$.
+
+Let $Y=Z\times\F^b$ and define $\sigma,\sigma'\colon Y\to Y$ by
+\[
+  \sigma(u,p)=(u,\ p+m(u)),\qquad \sigma'(u,p)=(u+\eta^++\eta^-,\ p+m'(u)).
+\]
+Both are injective, and $\sigma'$ maps into $Y$ by Lemma~\ref{lem:one}. Note that $\sigma'$ also translates the $Z$-coordinate. Let $\mathcal A\subseteq Y$ be the set counted by $A(x)$ and $\mathcal A'$ the set counted by $A(Tx)$. Since \eqref{eq:square} holds for no $z$, there are no $y,y'\in Y$ with $y\in\mathcal A$, $\sigma(y)\in\mathcal A'$, $y'\in\mathcal A$ and $\sigma'(y')\in\mathcal A'$. As $y$ and $y'$ are independent, either $\mathcal A\cap\sigma^{-1}(\mathcal A')=\emptyset$ or $\mathcal A\cap\sigma'^{-1}(\mathcal A')=\emptyset$. Because $\sigma$ and $\sigma'$ are bijections of $Y$, in either case $|\mathcal A|+|\mathcal A'|\le|Y|$.
+\end{proof}
+
+\begin{proposition}\label{prop:density}
+If $R\ge2(s+2a+2b)+2(t+2b)+2e+2$ and $2^{-e}\le\varepsilon$, then $g_i$ has density at most $\frac12+\frac\varepsilon2$.
+\end{proposition}
+
+\begin{proof}
+Let $G$ be the number of $(w,q,l,p)$ with $\Gamma(w,q,l,p)=1$. Summing over states, $\sum_xA(x)=|Z|\,G$, because each translation $l\mapsto l+u$ is a bijection. Since $T$ is a bijection, $\sum_xA(Tx)=|Z|\,G$ too. Lemma~\ref{lem:two} gives $2|Z|G\le2^{s+t+a}|Z|2^b$, that is, $2G\le2^{d}$ with $d=s+t+a+b$.
+
+The map $(W,l_i)$ is surjective and $(Q,p_i)$ has high rank $R$, so by Proposition~\ref{prop:support}(ii) each value of $(W,Q,l_i,p_i)$ is taken on a proportion at most $2^{-d}+2^{-R/2}$ of $V$. The density of $g_i$ is therefore at most
+\[
+  G\bigl(2^{-d}+2^{-R/2}\bigr)\le\tfrac12+\tfrac12\,2^{d-R/2}\le\tfrac12+\tfrac12\,2^{-e}\le\tfrac12+\tfrac\varepsilon2,
+\]
+because $R/2\ge d+e$.
+\end{proof}
+
+\section{Proofs of the main theorems}
+\label{sec:proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:Aon}]
+Choose $e$ with $2^{-e}\le\varepsilon$, let $N$ be the number given by Corollary~\ref{cor:step1} for this $e$ and the type $(0,0,0,C)$, and let $K=2^{2^C}N$. Suppose that $|M|>K$. For $i\in M$ write $g_i=F_i(q_{i,1},\dots,q_{i,C})$ with quadratics $q_{i,k}$. There are $2^{2^C}$ functions $\F^C\to\F$, so there are $N$ directions in $M$ with the same $F_i$. The system with $s=t=a=0$ and $p_i=(q_{i,1},\dots,q_{i,C})$ explains their rules. By the choice of $N$ there are $i<j$ in $M$ that belong to a homogeneous pair of some type $\tau'$ and rank $R(\tau')$, with a common function $\Gamma$. Since $g$ is square-free, Proposition~\ref{prop:density} gives $\mu_i\le\frac12+\frac\varepsilon2$. This contradicts $\mu_i\ge\frac12+\varepsilon$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+By Proposition~\ref{prop:graph} the edge rules of $H$ form a square-free family. Apply Theorem~\ref{thm:Aon} to the set $M$ of all directions with $\mu_i\ge\frac12+\varepsilon$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:Aedges}]
+Take $K$ from Theorem~\ref{thm:A}. Each of the at most $K$ exceptional directions has $\#\{g_i=1\}\le2^n\le(\frac12+\varepsilon)2^n+\frac12 2^n$, and every other direction has $\#\{g_i=1\}\le(\frac12+\varepsilon)2^n$. Adding over $i$ and using Proposition~\ref{prop:graph}, we obtain
+\[
+  e(H)=\frac12\sum_i\#\{g_i=1\}\le\frac12\Bigl(n\bigl(\tfrac12+\varepsilon\bigr)2^n+\tfrac K2\,2^n\Bigr)=\Bigl(\frac12+\varepsilon+\frac{K}{2n}\Bigr)n2^{n-1}.\qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:graph}]
+Let $C$ be the constant of Theorem~\ref{thm:KL} for $\delta=2\varepsilon$, and let $K$ be the constant of Theorem~\ref{thm:Aon} for $C$ and $\varepsilon$. Suppose that $\mu_i\ge\frac12+\varepsilon$. The function $g_i+1$ has degree at most $3$ and
+\[
+  \bias(g_i+1)=2\mu_i-1\ge2\varepsilon .
+\]
+By Theorem~\ref{thm:KL} we can write $g_i+1=F(q_1,\dots,q_C)$ with quadratics $q_k$. Hence $g_i=(F+1)(q_1,\dots,q_C)$ also has quadratic complexity at most $C$. By Proposition~\ref{prop:graph} the family $(g_i)$ is square-free, so Theorem~\ref{thm:Aon}, applied to the set of all such $i$, shows that there are at most $K$ of them. The bound on $e(H)$ follows as in the proof of Theorem~\ref{thm:Aedges}.
+\end{proof}
+
+In this argument only the edge rules with $\mu_i\ge\frac12+\varepsilon$ are known to have bounded quadratic complexity. For this reason Theorem~\ref{thm:A} would not be sufficient, and we need the more general Theorem~\ref{thm:Aon}.
+
+\section{Formalization in Lean}
+\label{sec:lean}
+
+All results of this paper have been formalized in Lean~4~\cite{deMouraUllrich2021} using Mathlib~\cite{mathlib2020}, with the exception of Theorem~\ref{thm:KL} and of the discussion in Section~\ref{sec:separation}. The development consists of 2{,}508 lines in 12 modules. It uses Lean v4.36.0 and the corresponding release of Mathlib (commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}). Table~\ref{tab:lean} lists the formal counterparts of the main statements. The formal definitions and the final statements are reproduced in Appendix~\ref{app:lean}.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}
+\hline
+Result & Module & Lean name \\
+\hline
+Theorem~\ref{thm:A} & \lean{CubicTheorem} & \lean{TheoremA} \\
+Theorem~\ref{thm:Aedges} & \lean{CubicTheorem} & \lean{TheoremA\_edges} \\
+Theorem~\ref{thm:Aon} & \lean{CubicTheorem} & \lean{theoremA\_on} \\
+Proposition~\ref{thm:sharp} & \lean{CubicTheorem} & \lean{H}$_0$\lean{\_witness}, \lean{theoremA\_fails\_at\_half} \\
+Theorem~\ref{thm:graph} & \lean{CubicTheorem} & \lean{CorollaryB}, \lean{cubic\_erdos\_86} \\
+Proposition~\ref{prop:bridge} & \lean{DegreeBridge} & \lean{degLE\_iff\_poly}, \lean{degLE\_iff\_anf} \\
+Proposition~\ref{prop:graph} & \lean{CubicTheorem} & \lean{cycleFree\_iff\_squareFree}, \lean{sum\_dirInd\_eq} \\
+Lemma~\ref{lem:bias} & \lean{Quad} & \lean{abs\_bias\_le} \\
+Proposition~\ref{prop:support} & \lean{FullSupport} & \lean{full\_support}, \lean{equidistribution} \\
+Lemma~\ref{lem:normal} & \lean{LowRank} & \lean{quad\_normal\_form}, \lean{low\_rank\_factor} \\
+Lemma~\ref{lem:peel} & \lean{LowRank} & \lean{peel\_agree} \\
+Proposition~\ref{prop:linear} & \lean{LinearPass} & \lean{linear\_pass} \\
+Propositions~\ref{prop:quad} and~\ref{prop:homog} & \lean{Step1} & \lean{quad\_step}, \lean{exists\_stepBound}, \lean{exists\_homogBound} \\
+Corollary~\ref{cor:step1} & \lean{Step1} & \lean{step1} \\
+Lemmas~\ref{lem:one} and~\ref{lem:two} & \lean{Core} & \lean{lemma1}, \lean{lemma2} \\
+Proposition~\ref{prop:density} & \lean{Core} & \lean{two\_mul\_card\_le}, \lean{density\_le} \\
+\hline
+\end{tabular}
+\caption{Formal counterparts of the results of this paper.}
+\label{tab:lean}
+\end{table}
+
+The formal proof follows the argument given above, with minor differences in presentation. Theorems~\ref{thm:A} and~\ref{thm:Aedges} are stated in Lean for square-free families satisfying $g_i(x+e_i)=g_i(x)$; by Proposition~\ref{prop:graph} this is equivalent to the formulation for subgraphs. Theorem~\ref{thm:graph} is proved in both formulations. Propositions~\ref{prop:quad} and~\ref{prop:homog} are combined in a single induction, Corollary~\ref{cor:step1} is stated for rules that are given from the start by a common function of the data, and the formal definition of a homogeneous pair allows additive constants in $W$, $l_i$ and $l_j$.
+
+Theorem~\ref{thm:KL} enters the formalization as a proposition \lean{KaufmanLovett3}, which is an explicit hypothesis of \lean{CorollaryB} and \lean{cubic\_erdos\_86}. The degree of a function is defined in Lean through derivatives, and we also prove that \lean{KaufmanLovett3} is equivalent to the corresponding statement about Mathlib polynomials (\lean{kaufmanLovett3\_iff\_poly}).
+
+The sources contain no \lean{sorry} and declare no axioms. A script, \lean{check.sh}, compiles all modules and verifies that the theorems depend only on the standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. What remains for the reader to check is that the formal definitions express the intended notions and that \lean{KaufmanLovett3} is a faithful instance of the theorem in~\cite{KaufmanLovett2008}.
+
+\section{Further remarks and open problems}
+\label{sec:remarks}
+
+\subsection{Comparison with other classes of edge rules}
+\label{sec:separation}
+
+% The definitions of algebra norm and of membership in k affine cosets used in this remark were checked on
+% 2026-12-17 against Seeds.lean (algebraNorm, DirFunOfCosets) at the merge commit 07cd3e28 of PR #293.
+We show that functions of bounded quadratic complexity are not covered by the other classes in Table~\ref{tab:related}, and conversely. Fix a direction $i$ and $m\ge1$, choose $4m$ coordinates other than $i$, denoted by $y_k,z_k,y_k',z_k'$ for $k\le m$, and let
+\[
+  q_1=\sum_{k\le m}y_kz_k,\qquad q_2=\sum_{k\le m}y'_kz'_k,\qquad g=q_1\vee q_2=q_1+q_2+q_1q_2 .
+\]
+Then $g$ has quadratic complexity at most $2$ and density $1-\bigl(\frac12+2^{-m-1}\bigr)^2$, which tends to $\frac34$ as $m\to\infty$. It has degree $4$, so it is not a polynomial of degree at most $2$. For fixed $r$, $M$ and $k$ and sufficiently large $m$, it does not belong to the remaining classes either.
+\begin{enumerate}
+\item[(a)] All $4^m$ Fourier coefficients of $(-1)^{q_1}$ are $\pm2^{-m}$, and the one at $0$ is positive. Hence the real-valued function $1-q_1=\frac12\bigl(1+(-1)^{q_1}\bigr)$ has algebra norm $\frac12(2^m+1)$. Since $q_1$ and $q_2$ use disjoint coordinates, $1-g=(1-q_1)(1-q_2)$ has algebra norm $\frac14(2^m+1)^2$, and the norm of $g$ is at least this minus $1$.
+\item[(b)] Suppose that $g$ is a function of membership in $k$ affine subspaces. Choose $L$ with $k2^{-L}\le\frac1{16}$. Replacing the membership tests of codimension at least $L$ by ``false'' changes $g$ on a set of density at most $\frac1{16}$ and leaves a function $h$ of at most $kL$ linear forms. Now $q_1$, $q_2$ and $q_1+q_2$ have rank at least $2m$, so by Lemma~\ref{lem:fibre} the density of $g$ on every nonempty fibre of these forms tends to $\frac34$ as $m\to\infty$. Since $h$ is constant on each fibre, $g$ and $h$ differ on a set of density at least $\frac14-o(1)$, a contradiction for large $m$. The same argument with $h=g$ covers functions of at most $r$ linear forms.
+\end{enumerate}
+Conversely, the indicator function of a subspace of codimension $d$ has algebra norm $1$ and degree $d$, whereas a function of $C$ quadratics has degree at most $2C$. For $d>2C$ it is therefore not covered by Theorem~\ref{thm:A}.
+
+By Theorem~\ref{thm:Aon}, for every $\varepsilon<\frac14$ only boundedly many directions of a $C_4$-free subgraph can have edge rules of this form with density at least $\frac12+\varepsilon$.
+
+\subsection{Open problems}
+
+\paragraph{Edge rules of higher degree.} By the theorem of Kaufman and Lovett, a biased polynomial of degree $4$ is a function of boundedly many polynomials of degree at most $3$. If some of these are cubic, then the derivatives $D_{e_j}p_i$ in Section~\ref{sec:core} are quadratic and no longer affine. Both the definition of the subspace $Z$ and the choice of the point $z$ in the proof of Lemma~\ref{lem:two} rely on these derivatives being affine, so the argument does not extend directly. We do not know whether Theorem~\ref{thm:graph} remains true for edge rules of degree at most $4$.
+
+\paragraph{Quantitative bounds.} The constant $K$ in Theorem~\ref{thm:A} is obtained by iterating Ramsey bounds in which the number of colours grows at each round, and we have not attempted to estimate it. A reasonable bound would probably require an argument that avoids Ramsey's theorem. In Theorem~\ref{thm:graph} the constant also depends on the bound in Theorem~\ref{thm:KL}.
+
+\paragraph{Growing complexity.} It would be interesting to determine how fast $C$ may grow with $n$ if the density in Theorem~\ref{thm:Aedges} is still to be at most $\frac12+o(1)$. Our proof gives no explicit function.
+
+\paragraph{The general problem.} The edge rules of an arbitrary $C_4$-free subgraph of $Q_n$ can have degree as large as $n-1$. We know of no reduction from the general question~\eqref{eq:erdos} to edge rules of bounded degree or bounded quadratic complexity.
+
+\section*{Code availability}
+
+The Lean sources and the script \lean{check.sh} are deposited on Zenodo in the same record as this paper, in the ZIP archive \lean{c4-free-hypercube-lean.zip}.
+
+\section*{Use of AI tools}
+
+AI assistants, including Claude (Anthropic), were used extensively in exploring the problem, in finding the proof, in writing the Lean code and in drafting the text. The author takes full responsibility for the content. At the time of writing, neither the argument nor the formal statements have been reviewed by an independent expert.
+
+\appendix
+\section{Formal definitions and statements}
+\label{app:lean}
+
+We reproduce the definitions on which the formal statements depend, followed by the statements themselves without their proofs. In the code, \lean{V n} stands for $\F^n$, \lean{Pi.single i 1} for $e_i$, \lean{D h f} for $D_hf$, \lean{DegLE d f} for the assertion that $f$ has degree at most $d$, and \lean{\#} for the cardinality of a finite set. The function \lean{dirInd H i} is the edge rule of $H$ in direction $i$, and \lean{ofRule} constructs the subgraph with given edge rules.
+
+\subsection*{Definitions}
+
+\begin{lstlisting}
+def D (h : V) (f : V → ZMod 2) : V → ZMod 2 := fun x => f (x + h) + f x
+
+def DegLE : ℕ → (V → ZMod 2) → Prop
+  | 0, f => ∀ h, D h f = 0
+  | d + 1, f => ∀ h, DegLE d (D h f)
+\end{lstlisting}
+\begin{lstlisting}
+abbrev V (n : ℕ) := Fin n → ZMod 2
+
+noncomputable def bias {n : ℕ} (f : V n → ZMod 2) : ℝ := (∑ x, (if f x = 0 then (1 : ℝ) else -1)) / 2 ^ n
+
+def QuadComplexity {n : ℕ} (C : ℕ) (f : V n → ZMod 2) : Prop :=
+  ∃ (q : Fin C → V n → ZMod 2) (F : (Fin C → ZMod 2) → ZMod 2), (∀ k, DegLE 2 (q k)) ∧ ∀ x, f x = F fun k => q k x
+\end{lstlisting}
+\begin{lstlisting}
+def EdgeRule {n : ℕ} (g : Fin n → V n → ZMod 2) : Prop := ∀ i x, g i (x + Pi.single i 1) = g i x
+
+def SquareFree {n : ℕ} (g : Fin n → V n → ZMod 2) : Prop :=
+  ∀ i j, i ≠ j → ∀ z, ¬ (g i z = 1 ∧ g j z = 1 ∧ g i (z + Pi.single j 1) = 1 ∧ g j (z + Pi.single i 1) = 1)
+\end{lstlisting}
+\begin{lstlisting}
+def cube (n : ℕ) : SimpleGraph (V n) where
+  Adj x y := ∃ i, y = x + Pi.single i 1
+  symm := ⟨by rintro x _ ⟨i, rfl⟩; exact ⟨i, by rw [add_assoc, add_self_zmod2, add_zero]⟩⟩
+  loopless := ⟨by
+    rintro x ⟨i, h⟩
+    have := congrFun h i
+    simp at this⟩
+
+noncomputable def dirInd {n : ℕ} (H : SimpleGraph (V n)) (i : Fin n) (x : V n) : ZMod 2 :=
+  if H.Adj x (x + Pi.single i 1) then 1 else 0
+\end{lstlisting}
+\begin{lstlisting}
+def H₀rule (n : ℕ) (i : Fin n) (x : V n) : ZMod 2 := ∑ k ∈ univ.erase i, x k
+
+def H₀ (n : ℕ) : SimpleGraph (V n) := ofRule (H₀rule n) (H₀_edgeRule n)
+\end{lstlisting}
+\begin{lstlisting}
+def KaufmanLovett3 : Prop :=
+  ∀ δ : ℝ, 0 < δ → ∃ C : ℕ, ∀ (n : ℕ) (p : V n → ZMod 2), DegLE 3 p → δ ≤ bias p → QuadComplexity C p
+\end{lstlisting}
+
+\subsection*{Statements}
+
+\begin{lstlisting}
+theorem theoremA_on (C : ℕ) (ε : ℝ) (hε : 0 < ε) : ∃ K : ℕ, ∀ (n : ℕ) (g : Fin n → V n → ZMod 2), SquareFree g →
+    ∀ M : Finset (Fin n), (∀ i ∈ M, QuadComplexity C (g i) ∧ 1 / 2 + ε ≤ (#{x | g i x = 1} : ℝ) / 2 ^ n) →
+      #M ≤ K
+
+theorem TheoremA (C : ℕ) (ε : ℝ) (hε : 0 < ε) : ∃ K : ℕ, ∀ (n : ℕ) (g : Fin n → V n → ZMod 2),
+    EdgeRule g → SquareFree g → (∀ i, QuadComplexity C (g i)) →
+      #{i | 1 / 2 + ε ≤ (#{x | g i x = 1} : ℝ) / 2 ^ n} ≤ K
+
+theorem TheoremA_edges (C : ℕ) (ε : ℝ) (hε : 0 < ε) : ∃ K : ℕ, ∀ (n : ℕ) (g : Fin n → V n → ZMod 2), 1 ≤ n →
+    EdgeRule g → SquareFree g → (∀ i, QuadComplexity C (g i)) →
+      (∑ i, (#{x | g i x = 1} : ℝ)) / 2 ≤ (1 / 2 + ε + K / (2 * n)) * n * 2 ^ (n - 1)
+
+theorem theoremA_fails_at_half : ¬ ∃ K : ℕ, ∀ (n : ℕ) (g : Fin n → V n → ZMod 2),
+    EdgeRule g → SquareFree g → (∀ i, QuadComplexity 1 (g i)) →
+      #{i | 1 / 2 ≤ (#{x | g i x = 1} : ℝ) / 2 ^ n} ≤ K
+
+theorem H₀_witness {n : ℕ} (hn : 2 ≤ n) :
+    (EdgeRule (H₀rule n) ∧ SquareFree (H₀rule n) ∧ ∀ i, QuadComplexity 1 (H₀rule n i)) ∧
+    (H₀ n ≤ cube n ∧ (SimpleGraph.cycleGraph 4).Free (H₀ n) ∧ ∀ i, DegLE 3 (dirInd (H₀ n) i)) ∧
+    dirInd (H₀ n) = H₀rule n ∧ ∀ i, (#{x | H₀rule n i x = 1} : ℝ) / 2 ^ n = 1 / 2
+
+theorem cycleFree_iff_squareFree {H : SimpleGraph (V n)} (hH : H ≤ cube n) :
+    (SimpleGraph.cycleGraph 4).Free H ↔ SquareFree (dirInd H)
+
+theorem sum_dirInd_eq {H : SimpleGraph (V n)} (hH : H ≤ cube n) :
+    ∑ i, #{x | dirInd H i x = 1} = 2 * H.edgeSet.ncard
+
+theorem degLE_iff_anf (d : ℕ) (f : V n → ZMod 2) :
+    DegLE d f ↔ ∃ c : Finset (Fin n) → ZMod 2, (∀ S, d < #S → c S = 0) ∧ ∀ x, f x = ∑ S, c S * ∏ i ∈ S, x i
+
+theorem degLE_iff_poly (d : ℕ) (f : V n → ZMod 2) :
+    DegLE d f ↔ ∃ P : MvPolynomial (Fin n) (ZMod 2), P.totalDegree ≤ d ∧ ∀ x, f x = MvPolynomial.eval x P
+
+theorem CorollaryB (hKL : KaufmanLovett3) (ε : ℝ) (hε : 0 < ε) : ∃ K : ℕ, ∀ (n : ℕ) (g : Fin n → V n → ZMod 2),
+    EdgeRule g → SquareFree g → (∀ i, DegLE 3 (g i)) →
+      #{i | 1 / 2 + ε ≤ (#{x | g i x = 1} : ℝ) / 2 ^ n} ≤ K ∧
+      (1 ≤ n → (∑ i, (#{x | g i x = 1} : ℝ)) / 2 ≤ (1 / 2 + ε + K / (2 * n)) * n * 2 ^ (n - 1))
+
+theorem cubic_erdos_86 (hKL : KaufmanLovett3) (ε : ℝ) (hε : 0 < ε) : ∃ K : ℕ, ∀ (n : ℕ) (H : SimpleGraph (V n)),
+    H ≤ cube n → (SimpleGraph.cycleGraph 4).Free H → (∀ i, DegLE 3 (dirInd H i)) →
+      #{i | 1 / 2 + ε ≤ (#{x | dirInd H i x = 1} : ℝ) / 2 ^ n} ≤ K ∧
+      (1 ≤ n → (H.edgeSet.ncard : ℝ) ≤ (1 / 2 + ε + K / (2 * n)) * n * 2 ^ (n - 1))
+\end{lstlisting}
+\begin{lstlisting}
+theorem kaufmanLovett3_iff_poly : KaufmanLovett3 ↔
+    ∀ δ : ℝ, 0 < δ → ∃ C : ℕ, ∀ (n : ℕ) (p : MvPolynomial (Fin n) (ZMod 2)), p.totalDegree ≤ 3 →
+      δ ≤ bias (fun x => MvPolynomial.eval x p) →
+      ∃ (q : Fin C → MvPolynomial (Fin n) (ZMod 2)) (F : (Fin C → ZMod 2) → ZMod 2),
+        (∀ k, (q k).totalDegree ≤ 2) ∧ ∀ x, MvPolynomial.eval x p = F fun k => MvPolynomial.eval x (q k)
+\end{lstlisting}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
